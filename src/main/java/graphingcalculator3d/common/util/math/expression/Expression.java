@@ -1,16 +1,20 @@
 package graphingcalculator3d.common.util.math.expression;
 
+import com.mojang.serialization.Codec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import org.apache.commons.lang3.ArrayUtils;
 
 import graphingcalculator3d.common.util.config.ConfigVars;
 
 public class Expression
 {
-	public static final char END = ")".charAt(0);
-	public static final char START = "(".charAt(0);
-	public static final char V_END = "]".charAt(0);
-	public static final char V_START = "[".charAt(0);
-	public static final char SPACER = ",".charAt(0);
+	public static final char END = ')';
+	public static final char START = '(';
+	public static final char V_END = ']';
+	public static final char V_START = '[';
+	public static final char SPACER = ',';
 	private static int parseIndex = 0;
 	private static boolean parseIsVariable = true;
 	
@@ -21,7 +25,12 @@ public class Expression
 	public boolean isVariable = false;
 	private String valueValue = "";
 	private String name = "";
-	
+
+	public static final Expression DEFAULT = Expression.parseFromString("");
+
+	public static final Codec<Expression> CODEC = Codec.STRING.xmap(Expression::parseFromString, Expression::writeToString);
+	public static final StreamCodec<RegistryFriendlyByteBuf, Expression> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(Expression::parseFromString, Expression::writeToString).cast();
+
 	public Expression(Evaluation eval, Expression[] slotsIn)
 	{
 		evaluation = eval;

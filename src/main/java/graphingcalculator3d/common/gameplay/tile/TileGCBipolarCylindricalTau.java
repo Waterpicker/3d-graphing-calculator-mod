@@ -2,16 +2,16 @@ package graphingcalculator3d.common.gameplay.tile;
 
 import graphingcalculator3d.common.util.events.register.TileEntities;
 import graphingcalculator3d.common.util.math.positionlib.Alt3d;
-import graphingcalculator3d.common.util.nbthandler.GCNBT;
+import graphingcalculator3d.common.util.nbthandler.GCData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3d;
 
-public class TileGCBipolarCylindricalTau extends TileGCBase {
+public class TileGCBipolarCylindricalTau extends TileGCBase<TileGCBipolarCylindricalTau> {
 	public TileGCBipolarCylindricalTau(BlockPos pos, BlockState state) {
         super(TileEntities.GC_BIPOLAR_CYLINDRICAL_TAU, pos, state);
-		domainA = GCNBT.GC_DOM_2_PI_POS_EXCL;
-		domainB = GCNBT.GC_DOM_CIAN;
+		domainA = GCData.GC_DOM_2_PI_POS_EXCL;
+		domainB = GCData.GC_DOM_CIAN;
 	}
 	
 	@Override

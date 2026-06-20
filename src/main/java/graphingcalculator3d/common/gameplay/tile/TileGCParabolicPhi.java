@@ -2,16 +2,16 @@ package graphingcalculator3d.common.gameplay.tile;
 
 import graphingcalculator3d.common.util.events.register.TileEntities;
 import graphingcalculator3d.common.util.math.positionlib.Alt3d;
-import graphingcalculator3d.common.util.nbthandler.GCNBT;
+import graphingcalculator3d.common.util.nbthandler.GCData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3d;
 
-public class TileGCParabolicPhi extends TileGCBase {
+public class TileGCParabolicPhi extends TileGCBase<TileGCParabolicPhi> {
 	public TileGCParabolicPhi(BlockPos pos, BlockState state) {
         super(TileEntities.GC_PARABOLIC_PHI, pos, state);
-		domainA = GCNBT.GC_DOM_CIAN;
-		domainB = GCNBT.GC_DOM_CIAN;
+		domainA = GCData.GC_DOM_CIAN;
+		domainB = GCData.GC_DOM_CIAN;
 	}
 	
 	@Override

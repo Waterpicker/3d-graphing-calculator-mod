@@ -1,6 +1,7 @@
 package graphingcalculator3d.client.gui;
 
 import graphingcalculator3d.common.GraphingCalculator3D;
+import graphingcalculator3d.common.gameplay.tile.GraphSettings;
 import graphingcalculator3d.common.gameplay.tile.TileGCBase;
 import graphingcalculator3d.common.util.config.ConfigVars;
 import graphingcalculator3d.common.util.math.expression.EvalInfo;
@@ -8,7 +9,6 @@ import graphingcalculator3d.common.util.math.expression.Evaluations;
 import graphingcalculator3d.common.util.math.expression.Expression;
 import graphingcalculator3d.common.util.math.expression.Expression.Evaluation;
 import graphingcalculator3d.common.util.nbthandler.Domain;
-import graphingcalculator3d.common.util.networking.GCPacketHandler;
 import graphingcalculator3d.common.util.networking.packets.PacketGC;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -17,8 +17,9 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.apache.commons.lang3.ArrayUtils;
 import org.joml.Vector3d;
 import org.lwjgl.glfw.GLFW;
@@ -165,18 +166,18 @@ public class GuiGC extends Screen
         done = new TextButton(guiX + guiWidth - 33, guiY + 135 + 3, font.width(DONE), font.lineHeight, DONE, this::done);
 
         function = field(guiX + 3, guiY + 3, guiWidth - 6, done.defaultHeight);
-        domainA = new DomainTextField("X-Domain", this, font, guiX + 3, guiY + 15 + 3, fieldWidth, done.defaultHeight, tile::setDomainA);
-        range = new DomainTextField("Range", this, font, guiX + 3, guiY + 30 + 3, fieldWidth, done.defaultHeight, tile::setRange);
-        domainB = new DomainTextField("Z-Domain", this, font, guiX + 3, guiY + 45 + 3, fieldWidth, done.defaultHeight, tile::setDomainB);
+        domainA = new DomainTextField("X-Domain", this, font, guiX + 3, guiY + 15 + 3, fieldWidth, done.defaultHeight);
+        range = new DomainTextField("Range", this, font, guiX + 3, guiY + 30 + 3, fieldWidth, done.defaultHeight);
+        domainB = new DomainTextField("Z-Domain", this, font, guiX + 3, guiY + 45 + 3, fieldWidth, done.defaultHeight);
         resolution = field(guiX + 3, guiY + 60 + 3, fieldWidth, done.defaultHeight);
         rgba = new ColorTextField(this, font, guiX + 3, guiY + 75 + 3, fieldWidth, done.defaultHeight);
         tex = field(guiX + 3, guiY + 90 + 3, fieldWidth, done.defaultHeight);
         tileCount = field(guiX + 3, guiY + 105 + 3, fieldWidth, done.defaultHeight);
         cropToRange = field(guiX + 3, guiY + 120 + 3, fieldWidth, done.defaultHeight);
         discThresh = new DiscContinutityTextField(this, font, guiX + 3, guiY + 135 + 3, fieldWidth, done.defaultHeight);
-        scale = new Vec3dTextField("Scale", this, font, guiX + 3, guiY + 150 + 3, fieldWidth, done.defaultHeight, vec -> tile.scale = vec);
-        translation = new Vec3dTextField("Translation", this, font, guiX + 3, guiY + 165 + 3, fieldWidth, done.defaultHeight, vec -> tile.translation = vec);
-        rotation = new Vec3dTextField("Rotation", this, font, guiX + 3, guiY + 180 + 3, fieldWidth, done.defaultHeight, vec -> tile.rotation = vec);
+        scale = new Vec3dTextField("Scale", this, font, guiX + 3, guiY + 150 + 3, fieldWidth, done.defaultHeight);
+        translation = new Vec3dTextField("Translation", this, font, guiX + 3, guiY + 165 + 3, fieldWidth, done.defaultHeight);
+        rotation = new Vec3dTextField("Rotation", this, font, guiX + 3, guiY + 180 + 3, fieldWidth, done.defaultHeight);
         collision = field(guiX + 3, guiY + 195 + 3, fieldWidth, done.defaultHeight);
 
         piO4 = field(guiX + guiWidth - 33, guiY + 15 + 3, 30, done.defaultHeight);
@@ -226,9 +227,11 @@ public class GuiGC extends Screen
         }
         maxPage = tempPage;
 
-        if (tile.getFunction() != null)
+        GraphSettings settings = tile.graphSettings();
+
+        if (settings.function() != null)
         {
-            ExpressionBlock tempBlock = ExpressionBlock.blockFromExpression(id++, tile.getFunction(), this);
+            ExpressionBlock tempBlock = ExpressionBlock.blockFromExpression(id++, settings.function(), this);
             id = tempBlock.gennedID;
             tempBlock.arrange(guiX + 3, guiY + blockSpawnY + 3);
             tempBlock.setMoved(true);
@@ -308,25 +311,26 @@ public class GuiGC extends Screen
 
         if (tile.isErrored())
             function.setValue(tile.getErroredFunction());
-        if (tile.getFunction() != null)
-            function.setValue(tile.getFunction().writeToString());
+        else if (settings.function() != null)
+            function.setValue(settings.function().writeToString());
 
         f.setMaximumFractionDigits(ConfigVars.GraphingConfigs.decPlaces);
 
-        domainA.setValue(format(f, tile.getDomainA()));
-        domainB.setValue(format(f, tile.getDomainB()));
-        range.setValue(format(f, tile.getRange()));
+        domainA.setValue(format(f, settings.domainA()));
+        domainB.setValue(format(f, settings.domainB()));
+        range.setValue(format(f, settings.range()));
 
-        resolution.setValue(f.format(tile.getResolution()));
-        scale.setValue(format(f, tile.scale));
-        tex.setValue(tile.tex);
-        rgba.setValue(tile.rgba[0] + " " + tile.rgba[1] + " " + tile.rgba[2] + " " + tile.rgba[3] + " " + tile.colorSlope + " " + tile.rgba[4]);
-        cropToRange.setValue("" + tile.cropToRange());
-        discThresh.setValue(f.format(tile.getDiscThresh()) + " " + f.format(tile.getAggDiscThresh()));
-        tileCount.setValue("" + tile.tileCount);
-        translation.setValue(format(f, tile.translation));
-        rotation.setValue(format(f, tile.rotation.mul(180 / Math.PI)));
-        collision.setValue("" + tile.collision);
+        int[] settingsRgba = settings.rgba();
+        resolution.setValue(f.format(settings.resolution()));
+        scale.setValue(format(f, settings.scale()));
+        tex.setValue(settings.texture());
+        rgba.setValue(settingsRgba[0] + " " + settingsRgba[1] + " " + settingsRgba[2] + " " + settingsRgba[3] + " " + settings.colorSlope() + " " + settingsRgba[4]);
+        cropToRange.setValue("" + settings.cropToRange());
+        discThresh.setValue(f.format(settings.discThresh()) + " " + f.format(settings.aggDiscThresh()));
+        tileCount.setValue("" + settings.tileCount());
+        translation.setValue(format(f, settings.translation()));
+        rotation.setValue(format(f, radiansToDegrees(settings.rotation())));
+        collision.setValue("" + settings.collision());
 
         piO4.setValue(f.format(Math.PI / 4));
         piO2.setValue(f.format(Math.PI / 2));
@@ -371,6 +375,16 @@ public class GuiGC extends Screen
     private static String format(NumberFormat f, Vector3d vec3d)
     {
         return f.format(vec3d.x) + " " + f.format(vec3d.y) + " " + f.format(vec3d.z);
+    }
+
+    private static Vector3d radiansToDegrees(Vector3d vec3d)
+    {
+        return new Vector3d(vec3d).mul(180 / Math.PI);
+    }
+
+    private static Vector3d degreesToRadians(Vector3d vec3d)
+    {
+        return new Vector3d(vec3d).mul(Math.PI / 180);
     }
 
     @Override
@@ -432,12 +446,12 @@ public class GuiGC extends Screen
             guiGraphics.renderTooltip(font, Component.literal(DELETE_SECTION), deleteSection.x, deleteSection.y);
     }
 
-    @Override
-    public void tick()
-    {
-        super.tick();
-        Arrays.stream(textFields).forEach(EditBox::tick);
-    }
+//    @Override
+//    public void tick()
+//    {
+//        super.tick();
+//        Arrays.stream(textFields).forEach(EditBox::tick);
+//    }
 
     private void changePage(int delta)
     {
@@ -689,54 +703,65 @@ public class GuiGC extends Screen
         int box = 0;
         try
         {
-            tile.setErrored(false);
-            tile.renderReady = false;
-            expression = Expression.parseFromChars(function.getValue());
-            tile.setFunctionText(function.getValue());
+            GraphSettings current = tile.graphSettings();
+            Expression parsedExpression = Expression.parseFromChars(function.getValue());
             ExpressionBlock block = null;
             if (unslottetBlockCount() > 1)
                 setErrored("Loose equation blocks. Reduce the function to a single block.");
             block = this.getFunctionExpression();
-            if (block != null)
-            {
-                tile.setFunction(block.getExpression());
-            }
-            else
-            {
-                tile.setFunction(expression);
-            }
+            expression = block != null ? block.getExpression() : parsedExpression;
             box++;
-            domainA.done();
+            Domain parsedDomainA = domainA.parseDomain();
             box++;
-            range.done();
+            Domain parsedRange = range.parseDomain();
             box++;
-            domainB.done();
+            Domain parsedDomainB = domainB.parseDomain();
             box++;
-            tile.setResolution((float) Double.parseDouble(resolution.getValue().replaceAll(",", "")));
+            double parsedResolution = Double.parseDouble(resolution.getValue().replaceAll(",", ""));
             box++;
-            rgba.done();
+            ColorTextField.ColorSettings parsedColor = rgba.parseColor(current.rgba());
             box++;
-            tile.tex = tex.getValue();
+            String parsedTexture = tex.getValue();
             box++;
-            tile.tileCount = Math.max(Integer.parseInt(tileCount.getValue().replaceAll(",", "")), 1);
+            int parsedTileCount = Math.max(Integer.parseInt(tileCount.getValue().replaceAll(",", "")), 1);
             box++;
-            tile.cropToRange(Boolean.parseBoolean(cropToRange.getValue()));
+            boolean parsedCropToRange = Boolean.parseBoolean(cropToRange.getValue());
             box++;
-            discThresh.done();
+            DiscContinutityTextField.Thresholds parsedThresholds = discThresh.parseThresholds();
             box++;
-            scale.done();
+            Vector3d parsedScale = scale.parseVector();
             box++;
-            translation.done();
+            Vector3d parsedTranslation = translation.parseVector();
             box++;
-            rotation.done();
+            Vector3d parsedRotation = degreesToRadians(rotation.parseVector());
             box++;
-            tile.collision = Boolean.parseBoolean(collision.getValue());
+            boolean parsedCollision = Boolean.parseBoolean(collision.getValue());
             box++;
 
+            GraphSettings settings = new GraphSettings(
+                    expression,
+                    parsedTexture,
+                    parsedCropToRange,
+                    parsedColor.colorSlope(),
+                    parsedCollision,
+                    parsedColor.rgba(),
+                    parsedTileCount,
+                    parsedResolution,
+                    parsedThresholds.discThresh(),
+                    parsedThresholds.aggDiscThresh(),
+                    parsedScale,
+                    parsedTranslation,
+                    parsedRotation,
+                    parsedDomainA,
+                    parsedDomainB,
+                    parsedRange
+            );
+
+            tile.applyGraphSettings(settings);
             tile.genMesh();
             minecraft.setScreen(null);
 
-            GCPacketHandler.GRAPH_SYNC.sendToServer(new PacketGC(tile));
+            PacketDistributor.sendToServer(new PacketGC(tile));
         }
         catch (NumberFormatException e)
         {

@@ -13,12 +13,12 @@ import graphingcalculator3d.proxy.ClientProxy;
 import graphingcalculator3d.proxy.IProxy;
 import graphingcalculator3d.proxy.ServerProxy;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 @Mod(GraphingCalculator3D.MODID)
 public class GraphingCalculator3D {
@@ -30,15 +30,17 @@ public class GraphingCalculator3D {
 
     /// //////////////////////////////////////////////
 
-    public static IProxy proxy = DistExecutor.runForDist(() -> ClientProxy::new, () -> ServerProxy::new);
+    public static IProxy proxy = FMLEnvironment.dist == Dist.CLIENT ? new ClientProxy() : new ServerProxy();
 
     public static GraphingCalculator3D instance;
     public static CCDep ccDep;
 
-    public GraphingCalculator3D() {
+    public GraphingCalculator3D(IEventBus bus) {
         instance = this;
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ccDep = createCcDep();
         bus.addListener(this::preInit);
+        bus.addListener(GCPacketHandler::registerPayloads);
+        bus.addListener(ccDep::registerCapabilities);
         RegisterEventHandlers.register(bus);
         proxy.onConstruct(bus);
     }
@@ -47,8 +49,22 @@ public class GraphingCalculator3D {
         return ResourceLocation.fromNamespaceAndPath(GraphingCalculator3D.MODID, name);
     }
 
+    private static CCDep createCcDep() {
+        if (ModList.get().isLoaded("computercraft")) {
+            try {
+                return Class.forName("graphingcalculator3d.common.computercraft.CCDepImpl")
+                        .asSubclass(CCDep.class)
+                        .getDeclaredConstructor()
+                        .newInstance();
+            } catch (ReflectiveOperationException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return new CCDepDummy();
+    }
+
     public void preInit(FMLCommonSetupEvent event) {
-        GCPacketHandler.registerPackets();
         GCEvents.setupDomain();
         try {
             Evaluations.loadMappings();
@@ -56,16 +72,6 @@ public class GraphingCalculator3D {
             e.printStackTrace();
         }
         proxy.preInit();
-
-        // CC:Tweaked dependency instantiation
-        if (ModList.get().isLoaded("computercraft"))
-            try {
-                ccDep = Class.forName("graphingcalculator3d.common.computercraft.CCDepImpl").asSubclass(CCDep.class).newInstance();
-            } catch (InstantiationException | IllegalAccessException | ClassNotFoundException e) {
-                e.printStackTrace();
-            }
-        else
-            ccDep = new CCDepDummy();
 
         ccDep.preInit();
     }

@@ -2,8 +2,8 @@
 //
 //import com.mojang.blaze3d.matrix.MatrixStack;
 //import net.minecraft.client.gui.FontRenderer;
-//import net.minecraftforge.api.distmarker.Dist;
-//import net.minecraftforge.api.distmarker.OnlyIn;
+//import net.neoforged.api.distmarker.Dist;
+//import net.neoforged.api.distmarker.OnlyIn;
 //
 //@OnlyIn(Dist.CLIENT)
 //public class VisibleString extends VisibleBase

@@ -1,8 +1,9 @@
 package graphingcalculator3d.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class Section
@@ -36,10 +37,10 @@ public class Section
 
     public void drawSection(GuiGraphics guiGraphics, float r, float g, float b, float a)
     {
-        int ri = Math.max(0, Math.min(255, Math.round(r)));
-        int gi = Math.max(0, Math.min(255, Math.round(g)));
-        int bi = Math.max(0, Math.min(255, Math.round(b)));
-        int ai = Math.max(0, Math.min(255, Math.round(a)));
+        int ri = Mth.clamp(Math.round(r), 0, 255);
+        int gi = Mth.clamp(Math.round(g), 0, 255);
+        int bi = Mth.clamp(Math.round(b), 0, 255);
+        int ai = Mth.clamp(Math.round(a), 0, 255);
         int color = (ai << 24) | (ri << 16) | (gi << 8) | bi;
         guiGraphics.fill(x, y, right, down, color);
     }

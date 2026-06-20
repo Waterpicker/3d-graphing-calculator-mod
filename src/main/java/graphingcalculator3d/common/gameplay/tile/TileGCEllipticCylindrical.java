@@ -2,16 +2,16 @@ package graphingcalculator3d.common.gameplay.tile;
 
 import graphingcalculator3d.common.util.events.register.TileEntities;
 import graphingcalculator3d.common.util.math.positionlib.Alt3d;
-import graphingcalculator3d.common.util.nbthandler.GCNBT;
+import graphingcalculator3d.common.util.nbthandler.GCData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3d;
 
-public class TileGCEllipticCylindrical extends TileGCBase {
+public class TileGCEllipticCylindrical extends TileGCBase<TileGCEllipticCylindrical> {
 	public TileGCEllipticCylindrical(BlockPos pos, BlockState state) {
         super(TileEntities.GC_ELLIPTIC_CYLINDRICAL, pos, state);
-		domainA = GCNBT.GC_DOM_2_PI_POS;
-		domainB = GCNBT.GC_DOM_2_PI_POS;
+		domainA = GCData.GC_DOM_2_PI_POS;
+		domainB = GCData.GC_DOM_2_PI_POS;
 	}
 	
 	@Override

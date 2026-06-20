@@ -7,12 +7,13 @@ import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import graphingcalculator3d.common.gameplay.tile.GraphSettings;
 import graphingcalculator3d.common.gameplay.tile.TileGCBase;
 import graphingcalculator3d.common.util.math.expression.Expression;
 import graphingcalculator3d.common.util.nbthandler.Domain;
-import graphingcalculator3d.common.util.networking.GCPacketHandler;
 import graphingcalculator3d.common.util.networking.packets.PacketGC;
-import net.minecraftforge.network.PacketDistributor;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3d;
 
 public record GraphPeripheral(TileGCBase graph) implements IPeripheral {
@@ -41,32 +42,32 @@ public record GraphPeripheral(TileGCBase graph) implements IPeripheral {
 
     @LuaFunction(value = "setDomainA", mainThread = true)
     public final void setDomainA(IArguments arguments) throws LuaException {
-        graph.setDomainA(readDomain(arguments, 0));
+        applySettings(settings().withDomainA(readDomain(arguments, 0)));
     }
 
     @LuaFunction(value = "getDomainA", mainThread = true)
     public final Map<Integer, Double> getDomainA() {
-        return toDoubleMap(graph.getDomainA());
+        return toDoubleMap(settings().domainA());
     }
 
     @LuaFunction(value = "setDomainB", mainThread = true)
     public final void setDomainB(IArguments arguments) throws LuaException {
-        graph.setDomainB(readDomain(arguments, 0));
+        applySettings(settings().withDomainB(readDomain(arguments, 0)));
     }
 
     @LuaFunction(value = "getDomainB", mainThread = true)
     public final Map<Integer, Double> getDomainB() {
-        return toDoubleMap(graph.getDomainB());
+        return toDoubleMap(settings().domainB());
     }
 
     @LuaFunction(value = "setRange", mainThread = true)
     public final void setRange(IArguments arguments) throws LuaException {
-        graph.setRange(readDomain(arguments, 0));
+        applySettings(settings().withRange(readDomain(arguments, 0)));
     }
 
     @LuaFunction(value = "getRange", mainThread = true)
     public final Map<Integer, Double> getRange() {
-        return toDoubleMap(graph.getRange());
+        return toDoubleMap(settings().range());
     }
 
     @LuaFunction(value = "setErrored", mainThread = true)
@@ -81,137 +82,150 @@ public record GraphPeripheral(TileGCBase graph) implements IPeripheral {
 
     @LuaFunction(value = "setFunction", mainThread = true)
     public final void setFunction(String text) {
-        graph.setFunction(Expression.parseFromString(text));
-        graph.setFunctionText(text);
+        applySettings(settings().withFunction(Expression.parseFromString(text)));
     }
 
     @LuaFunction(value = "getFunction", mainThread = true)
     public final String getFunction() {
-        return graph.getFunctionText();
+        return functionText(settings().function());
     }
 
     @LuaFunction(value = "setRGBA", mainThread = true)
     public final void setRGBA(IArguments arguments) throws LuaException {
-        graph.rgba = readIntArray(arguments, 0, 5);
+        applySettings(settings().withRgba(readIntArray(arguments, 0, 5)));
     }
 
     @LuaFunction(value = "getRGBA", mainThread = true)
     public final Map<Integer, Integer> getRGBA() {
-        return toIntMap(graph.rgba);
+        return toIntMap(settings().rgba());
     }
 
     @LuaFunction(value = "setCollision", mainThread = true)
     public final void setCollision(boolean value) {
-        graph.collision = value;
+        applySettings(settings().withCollision(value));
     }
 
     @LuaFunction(value = "getCollision", mainThread = true)
     public final boolean getCollision() {
-        return graph.collision;
+        return settings().collision();
     }
 
     @LuaFunction(value = "setColorSlope", mainThread = true)
     public final void setColorSlope(boolean value) {
-        graph.colorSlope = value;
+        applySettings(settings().withColorSlope(value));
     }
 
     @LuaFunction(value = "getColorSlope", mainThread = true)
     public final boolean getColorSlope() {
-        return graph.colorSlope;
+        return settings().colorSlope();
     }
 
     @LuaFunction(value = "setTexture", mainThread = true)
     public final void setTexture(String texture) {
-        graph.tex = texture;
+        applySettings(settings().withTexture(texture));
     }
 
     @LuaFunction(value = "getTexture", mainThread = true)
     public final String getTexture() {
-        return graph.tex;
+        return settings().texture();
     }
 
     @LuaFunction(value = "setTileCount", mainThread = true)
     public final void setTileCount(int tileCount) {
-        graph.tileCount = tileCount;
+        applySettings(settings().withTileCount(tileCount));
     }
 
     @LuaFunction(value = "getTileCount", mainThread = true)
     public final int getTileCount() {
-        return graph.tileCount;
+        return settings().tileCount();
     }
 
     @LuaFunction(value = "setResolution", mainThread = true)
     public final void setResolution(double resolution) {
-        graph.setResolution(resolution);
+        applySettings(settings().withResolution(resolution));
     }
 
     @LuaFunction(value = "getResolution", mainThread = true)
     public final double getResolution() {
-        return graph.getResolution();
+        return settings().resolution();
     }
 
     @LuaFunction(value = "setScale", mainThread = true)
     public final void setScale(IArguments arguments) throws LuaException {
-        graph.scale = readVector3d(arguments, 0);
+        applySettings(settings().withScale(readVector3d(arguments, 0)));
     }
 
     @LuaFunction(value = "getScale", mainThread = true)
     public final Map<Integer, Double> getScale() {
-        return toDoubleMap(graph.scale);
+        return toDoubleMap(settings().scale());
     }
 
     @LuaFunction(value = "setTranslation", mainThread = true)
     public final void setTranslation(IArguments arguments) throws LuaException {
-        graph.translation = readVector3d(arguments, 0);
+        applySettings(settings().withTranslation(readVector3d(arguments, 0)));
     }
 
     @LuaFunction(value = "getTranslation", mainThread = true)
     public final Map<Integer, Double> getTranslation() {
-        return toDoubleMap(graph.translation);
+        return toDoubleMap(settings().translation());
     }
 
     @LuaFunction(value = "setRotation", mainThread = true)
     public final void setRotation(IArguments arguments) throws LuaException {
-        graph.rotation = readVector3d(arguments, 0);
+        applySettings(settings().withRotation(readVector3d(arguments, 0)));
     }
 
     @LuaFunction(value = "getRotation", mainThread = true)
     public final Map<Integer, Double> getRotation() {
-        return toDoubleMap(graph.rotation);
+        return toDoubleMap(settings().rotation());
     }
 
     @LuaFunction(value = "setDiscThresh", mainThread = true)
     public final void setDiscThresh(double discThresh) {
-        graph.setDiscThresh(discThresh);
+        applySettings(settings().withDiscThresh(discThresh));
     }
 
     @LuaFunction(value = "getDiscThresh", mainThread = true)
     public final double getDiscThresh() {
-        return graph.getDiscThresh();
+        return settings().discThresh();
     }
 
     @LuaFunction(value = "setAggDiscThresh", mainThread = true)
     public final void setAggDiscThresh(double aggDiscThresh) {
-        graph.setAggDiscThresh(aggDiscThresh);
+        applySettings(settings().withAggDiscThresh(aggDiscThresh));
     }
 
     @LuaFunction(value = "getAggDiscThresh", mainThread = true)
     public final double getAggDiscThresh() {
-        return graph.getAggDiscThresh();
+        return settings().aggDiscThresh();
     }
 
     @LuaFunction(value = "setCropToRange", mainThread = true)
     public final void setCropToRange(boolean cropToRange) {
-        graph.cropToRange(cropToRange);
+        applySettings(settings().withCropToRange(cropToRange));
     }
 
     @LuaFunction(value = "getCropToRange", mainThread = true)
     public final boolean getCropToRange() {
-        return graph.cropToRange();
+        return settings().cropToRange();
+    }
+
+    private GraphSettings settings() {
+        return graph.graphSettings();
+    }
+
+    private void applySettings(GraphSettings settings) {
+        graph.applyGraphSettings(settings);
+    }
+
+    private static String functionText(Expression function) {
+        return function == null ? "" : function.writeToString();
     }
 
     private void syncGraph() {
-        GCPacketHandler.GRAPH_SYNC.send(PacketDistributor.DIMENSION.with(() -> graph.getLevel().dimension()), new PacketGC(graph));
+        if (graph.getLevel() instanceof ServerLevel level) {
+            PacketDistributor.sendToPlayersInDimension(level, new PacketGC(graph));
+        }
     }
 
     private static Vector3d readVector3d(IArguments arguments, int index) throws LuaException {

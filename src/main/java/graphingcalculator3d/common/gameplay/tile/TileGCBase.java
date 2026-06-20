@@ -1,7 +1,6 @@
 package graphingcalculator3d.common.gameplay.tile;
 
 import graphingcalculator3d.common.GraphingCalculator3D;
-import graphingcalculator3d.common.util.arrays.Arrays;
 import graphingcalculator3d.common.util.config.ConfigVars;
 import graphingcalculator3d.common.util.events.Event;
 import graphingcalculator3d.common.util.events.GCEvents;
@@ -11,23 +10,21 @@ import graphingcalculator3d.common.util.math.expression.Expression;
 import graphingcalculator3d.common.util.math.expression.Expression.InfiniteCalculationsException;
 import graphingcalculator3d.common.util.math.positionlib.Alt3d;
 import graphingcalculator3d.common.util.nbthandler.Domain;
-import graphingcalculator3d.common.util.nbthandler.GCNBT;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import org.apache.commons.lang3.ArrayUtils;
 import org.joml.Vector3d;
 
 import java.text.NumberFormat;
 
-public class TileGCBase extends BlockEntity {
+public class TileGCBase<T extends TileGCBase<T>> extends BlockEntity {
 	public static int RENDER_DISTANCE_SQ = ConfigVars.RenderingConfigs.renderDistance * ConfigVars.RenderingConfigs.renderDistance;
 	private static int ALPHA_CUTOFF = ConfigVars.RenderingConfigs.alphaCutoff;
 	public static double COLLISION_RANGE_SQ = ConfigVars.GraphingConfigs.collisionRange * ConfigVars.GraphingConfigs.collisionRange;
@@ -36,31 +33,31 @@ public class TileGCBase extends BlockEntity {
 	private Vector3d[] mesh;
 	public Vector3d[][] vertexArray;
 	public boolean[][] disconnects;
-	public boolean collision = GCNBT.GC_COLLISION.defaultVal();
+	public boolean collision = GraphSettings.DEFAULT.collision();
 	private boolean errored = false;
 	public boolean renderReady = false;
 	public boolean regenGraph = false;
-	public String tex = GCNBT.GC_TEXTURE.defaultVal();
+	public String tex = GraphSettings.DEFAULT.texture();
 	private String errorMessage = "";
 	private String erroredFunction = "";
 	private String functionText = "";
-	public int[] rgba = GCNBT.GC_RGBA.defaultVal();
+	public int[] rgba = GraphSettings.DEFAULT.rgba();
 	public double highestSlope;
 	public double[][] slope;
-	public boolean colorSlope = GCNBT.GC_COLOR_SLOPE.defaultVal();
+	public boolean colorSlope = GraphSettings.DEFAULT.colorSlope();
 	public double lowestF;
 	public double highestF;
-	public int tileCount = GCNBT.GC_TILE_COUNT.defaultVal();
-	private double resolution = GCNBT.GC_RESOLUTION.defaultVal();
-	public Vector3d scale = GCNBT.GC_SCALE.defaultVal();
-	public Vector3d translation = GCNBT.GC_TRANSLATION.defaultVal();
-	public Vector3d rotation = GCNBT.GC_ROTATION.defaultVal();
-	private double discThresh = GCNBT.GC_DISC_THRESH.defaultVal();
-	private double aggDiscThresh = GCNBT.GC_AGG_DISC_THRESH.defaultVal();
-	private boolean cropToRange = GCNBT.GC_CROP_TO_RANGE.defaultVal();
-	public Domain domainA;
-	public Domain domainB;
-	public Domain range = GCNBT.GC_RANGE.defaultVal();
+	public int tileCount = GraphSettings.DEFAULT.tileCount();
+	private double resolution = GraphSettings.DEFAULT.resolution();
+	public Vector3d scale = GraphSettings.DEFAULT.scale();
+	public Vector3d translation = GraphSettings.DEFAULT.translation();
+	public Vector3d rotation = GraphSettings.DEFAULT.rotation();
+	private double discThresh = GraphSettings.DEFAULT.discThresh();
+	private double aggDiscThresh = GraphSettings.DEFAULT.aggDiscThresh();
+	private boolean cropToRange = GraphSettings.DEFAULT.cropToRange();
+	public Domain domainA = GraphSettings.DEFAULT.domainA();
+	public Domain domainB = GraphSettings.DEFAULT.domainB();
+	public Domain range = GraphSettings.DEFAULT.range();
 	
 	protected static double a = ConfigVars.GraphingConfigs.a;
 	protected static double b = ConfigVars.GraphingConfigs.b;
@@ -80,10 +77,10 @@ public class TileGCBase extends BlockEntity {
 
     /////////////////////////////////////////////////////////////////////////////
 
-    public TileGCBase(RegistryObject<BlockEntityType<TileGCBase>> tileEntityType, BlockPos pos, BlockState state) {
+    public TileGCBase(DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> tileEntityType, BlockPos pos, BlockState state) {
 		super(tileEntityType.get(), pos, state);
 		Event.register(this);
-		MinecraftForge.EVENT_BUS.register(this);
+		NeoForge.EVENT_BUS.register(this);
 	}
 
 	///////////////////////////////////// NBT
@@ -103,107 +100,35 @@ public class TileGCBase extends BlockEntity {
 //	}
 
 	@Override
-	public void saveAdditional(CompoundTag parentNBTTagCompound)
-	{
-		super.saveAdditional(parentNBTTagCompound);
-		
-		writeRelevant(parentNBTTagCompound);
+	protected void saveAdditional(CompoundTag parentNBTTagCompound, HolderLookup.Provider provider) {
+		super.saveAdditional(parentNBTTagCompound, provider);
+
+		graphSettings().writeTo(parentNBTTagCompound);
 	}
 
-    @Override
-	public void load(CompoundTag parentNBTTagCompound)
-	{
-		super.load(parentNBTTagCompound);
-		
-		readRelevant(parentNBTTagCompound);
-	}
-	
-	public CompoundTag writeRelevant(CompoundTag parentNBTTagCompound)
-	{
-		
-		if (function != null)
-			GCNBT.GC_FUNCTION.setValue(parentNBTTagCompound, function.writeToString());
-		else
-			GCNBT.GC_FUNCTION.setValue(parentNBTTagCompound, GCNBT.GC_FUNCTION.defaultVal());
-		GCNBT.GC_TEXTURE.setValue(parentNBTTagCompound, tex);
-		
-		GCNBT.GC_CROP_TO_RANGE.setValue(parentNBTTagCompound, cropToRange);
-		GCNBT.GC_COLOR_SLOPE.setValue(parentNBTTagCompound, colorSlope);
-		GCNBT.GC_COLLISION.setValue(parentNBTTagCompound, collision);
-		
-		GCNBT.GC_RGBA.setValue(parentNBTTagCompound, rgba);
-		
-		GCNBT.GC_TILE_COUNT.setValue(parentNBTTagCompound, tileCount);
-		GCNBT.GC_RESOLUTION.setValue(parentNBTTagCompound, resolution);
-		GCNBT.GC_DISC_THRESH.setValue(parentNBTTagCompound, discThresh);
-		GCNBT.GC_AGG_DISC_THRESH.setValue(parentNBTTagCompound, aggDiscThresh);
-		
-		GCNBT.GC_SCALE.setValue(parentNBTTagCompound, scale);
-		GCNBT.GC_TRANSLATION.setValue(parentNBTTagCompound, translation);
-		GCNBT.GC_DOMAIN_A.setValue(parentNBTTagCompound, domainA);
-		GCNBT.GC_RANGE.setValue(parentNBTTagCompound, range);
-		GCNBT.GC_DOMAIN_B.setValue(parentNBTTagCompound, domainB);
-		GCNBT.GC_ROTATION.setValue(parentNBTTagCompound, rotation);
-		
-		return parentNBTTagCompound;
+	@Override
+	protected void loadAdditional(CompoundTag parentNBTTagCompound, HolderLookup.Provider provider) {
+		super.loadAdditional(parentNBTTagCompound, provider);
+
+		applyGraphSettings(GraphSettings.parseOrDefault(parentNBTTagCompound));
 	}
 
-	public void readRelevant(CompoundTag parentNBTTagCompound)
-	{
-		setErrored(false);
-		renderReady = false;
-		
-		try
-		{
-			setFunction(Expression.parseFromString(GCNBT.GC_FUNCTION.getValue(parentNBTTagCompound)));
-		}
-		catch (NumberFormatException e)
-		{
-			setErrored(true, "Invalid number formatting.");
-			setErroredFunction(GCNBT.GC_FUNCTION.getValue(parentNBTTagCompound));
-			e.printStackTrace();
-		}
-		
-		tex = GCNBT.GC_TEXTURE.getValue(parentNBTTagCompound);
-		
-		setResolution(GCNBT.GC_RESOLUTION.getValue(parentNBTTagCompound));
-		tileCount = GCNBT.GC_TILE_COUNT.getValue(parentNBTTagCompound);
-		
-		domainA = GCNBT.GC_DOMAIN_A.getValue(parentNBTTagCompound);
-		range = GCNBT.GC_RANGE.getValue(parentNBTTagCompound);
-		domainB = GCNBT.GC_DOMAIN_B.getValue(parentNBTTagCompound);
-		
-		scale = GCNBT.GC_SCALE.getValue(parentNBTTagCompound);
-		translation = GCNBT.GC_TRANSLATION.getValue(parentNBTTagCompound);
-		rotation = GCNBT.GC_ROTATION.getValue(parentNBTTagCompound);
-		
-		rgba = GCNBT.GC_RGBA.getValue(parentNBTTagCompound);
-		if (rgba.length == 4)
-		{
-			rgba = Arrays.copyOf(rgba, 5);
-			rgba[4] = 0;
-		}
-		colorSlope = GCNBT.GC_COLOR_SLOPE.getValue(parentNBTTagCompound);
-		
-		cropToRange(GCNBT.GC_CROP_TO_RANGE.getValue(parentNBTTagCompound));
-		setDiscThresh(GCNBT.GC_DISC_THRESH.getValue(parentNBTTagCompound));
-		setAggDiscThresh(GCNBT.GC_AGG_DISC_THRESH.getValue(parentNBTTagCompound));
-		
-		collision = GCNBT.GC_COLLISION.getValue(parentNBTTagCompound);
-		
-		if (this.hasLevel())
-			if (this.level.isClientSide)
-				genMesh();
+	public GraphSettings graphSettings() {
+		return GraphSettings.from(this);
+	}
+
+	public void applyGraphSettings(GraphSettings settings) {
+		settings.applyTo(this);
 	}
 	
 	////////////////////////////////////// FastTESR
 	
-	@OnlyIn(Dist.CLIENT)
-	@Override
-	public AABB getRenderBoundingBox()
-	{
-		return INFINITE_EXTENT_AABB;
-	}
+//	@OnlyIn(Dist.CLIENT)
+//	@Override
+//	public AABB getRenderBoundingBox()
+//	{
+//		return INFINITE_EXTENT_AABB;
+//	}
 
     @Override
     public void setRemoved() {
@@ -613,7 +538,7 @@ public class TileGCBase extends BlockEntity {
 	public void setFunction(Expression function)
 	{
 		this.function = function;
-		if (this.function != null)
+		if (this.function != Expression.DEFAULT)
 			this.function.prepareSeries();
 	}
 	

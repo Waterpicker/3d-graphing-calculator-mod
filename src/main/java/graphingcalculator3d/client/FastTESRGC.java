@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3d;
 
 import java.util.HashMap;
@@ -209,23 +209,21 @@ public class FastTESRGC implements BlockEntityRenderer<TileGCBase> {
             Col col = new Col(r, g, b);
             Col col2 = shiftHue(col, colorScale * sRatio);
 
-            buffer.vertex(matrixStack.last().pose(), (float) vec.x, (float) vec.y, (float) vec.z)
-                    .color(col2.r, col2.g, col2.b, a)
-                    .uv(u, v)
-                    .overlayCoords(combinedOverlayIn)
-                    .uv2(lightScale, lightmap)
-                    .normal(matrixStack.last().normal(), 0.0F, 1.0F, 0.0F)
-                    .endVertex();
+            buffer.addVertex(matrixStack.last().pose(), (float) vec.x, (float) vec.y, (float) vec.z)
+                    .setColor(col2.r, col2.g, col2.b, a)
+                    .setUv(u, v)
+                    .setOverlay(combinedOverlayIn)
+                    .setUv2(lightScale, lightmap)
+                    .setNormal(matrixStack.last(), 0.0F, 1.0F, 0.0F);
         }
         else
         {
-            buffer.vertex(matrixStack.last().pose(), (float) vec.x, (float) vec.y, (float) vec.z)
-                    .color(r, g, b, a)
-                    .uv(u, v)
-                    .overlayCoords(combinedOverlayIn)
-                    .uv2(lightScale, lightmap)
-                    .normal(matrixStack.last().normal(), 0.0F, 1.0F, 0.0F)
-                    .endVertex();
+            buffer.addVertex(matrixStack.last().pose(), (float) vec.x, (float) vec.y, (float) vec.z)
+                    .setColor(r, g, b, a)
+                    .setUv(u, v)
+                    .setOverlay(combinedOverlayIn)
+                    .setUv2(lightScale, lightmap)
+                    .setNormal(matrixStack.last(), 0.0F, 1.0F, 0.0F);
         }
     }
 

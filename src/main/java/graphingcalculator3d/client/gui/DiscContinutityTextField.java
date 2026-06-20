@@ -14,18 +14,20 @@ public class DiscContinutityTextField extends EditBox
         this.gui = gui;
     }
 
-    public void done() throws GuiParseException
+    public Thresholds parseThresholds() throws GuiParseException
     {
         try
         {
             String[] array = getValue().split(",|\s+");
-
-            gui.tile.setDiscThresh(Double.parseDouble(array[0]));
-            gui.tile.setAggDiscThresh(Double.parseDouble(array[1]));
+            return new Thresholds(Double.parseDouble(array[0]), Double.parseDouble(array[1]));
         }
         catch (Exception e)
         {
             gui.setErrored("Invalid Discontinuity Threshold. Please enter a double as the first value in the text field.");
+            throw new GuiParseException("Invalid discontinuity threshold.");
         }
+    }
+
+    public record Thresholds(double discThresh, double aggDiscThresh) {
     }
 }
