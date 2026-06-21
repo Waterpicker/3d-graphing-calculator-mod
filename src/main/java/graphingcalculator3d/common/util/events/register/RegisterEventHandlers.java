@@ -8,7 +8,6 @@ import net.neoforged.bus.api.IEventBus;
 
 public class RegisterEventHandlers {
     public static void register(IEventBus bus) {
-        GCData.DATA_COMPONENT_TYPES.register(bus);
         TileEntities.register(bus);
         GCBlocks.register(bus);
         GCItems.register(bus);

@@ -80,7 +80,6 @@ public class TileGCBase<T extends TileGCBase<T>> extends BlockEntity {
     public TileGCBase(DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> tileEntityType, BlockPos pos, BlockState state) {
 		super(tileEntityType.get(), pos, state);
 		Event.register(this);
-		NeoForge.EVENT_BUS.register(this);
 	}
 
 	///////////////////////////////////// NBT
